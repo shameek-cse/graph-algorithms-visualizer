@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graph Algorithms Explorer — Prim's, Kruskal's &amp; Dijkstra's</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="24" height="24">
+          <line x1="6" y1="20" x2="14" y2="6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="14" y1="6" x2="22" y2="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="6" y1="20" x2="22" y2="18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.55"/>
+          <circle cx="6" cy="20" r="3.6" fill="currentColor"/>
+          <circle cx="14" cy="6" r="3.6" fill="currentColor"/>
+          <circle cx="22" cy="18" r="3.6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Graph Algorithms Explorer</h1>
+        <p class="brand-sub">Interactive visual explanations of Prim's, Kruskal's &amp; Dijkstra's</p>
+      </div>
+    </div>
+
+    <nav class="algo-tabs" aria-label="Algorithm selection">
+      <button type="button" class="algo-tab is-active" data-algo-tab="prims">Prim's</button>
+      <button type="button" class="algo-tab" data-algo-tab="kruskals">Kruskal's</button>
+      <button type="button" class="algo-tab" data-algo-tab="dijkstra">Dijkstra's</button>
+      <button type="button" class="algo-tab algo-tab-compare" data-algo-tab="compare">Compare All</button>
+    </nav>
+
+    <div class="topbar-controls">
+      <label class="control-pill" title="Choose a preset graph">
+        <span class="control-label">Graph</span>
+        <select id="preset-select" aria-label="Graph preset"></select>
+      </label>
+
+      <label id="start-select-wrap" class="control-pill">
+        <select id="start-select" aria-label="Start vertex"></select>
+      </label>
+
+      <button type="button" id="btn-random" class="btn-secondary" title="Generate a new random connected graph">
+        ↻ Random
+      </button>
+
+      <button type="button" id="btn-theme" class="btn-ghost" title="Toggle light/dark theme">
+        ☾ Dark
+      </button>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- Single-Algorithm Interactive Workbench -->
+    <section id="workbench" class="workbench">
+      <!-- Left: Canvas & Playback -->
+      <div class="canvas-column">
+        <div class="panel canvas-panel">
+          <div class="canvas-header">
+            <div>
+              <span id="algo-header-cat" class="algo-cat-pill">Minimum Spanning Tree (MST)</span>
+              <h2 id="algo-header-title" class="algo-title">Prim's Algorithm</h2>
+            </div>
+            <div id="metric-badge" class="metric-pill">MST Weight: <strong>0</strong></div>
+          </div>
+
+          <div class="editor-toolbar" role="toolbar" aria-label="Graph editor tools">
+            <div class="tool-group">
+              <button type="button" class="tool-btn is-active" data-editor-mode="move">Move / Edit</button>
+              <button type="button" class="tool-btn" data-editor-mode="addNode">+ Node</button>
+              <button type="button" class="tool-btn" data-editor-mode="addEdge">+ Edge</button>
+              <button type="button" class="tool-btn" data-editor-mode="setStart">Set Start</button>
+              <button type="button" class="tool-btn tool-danger" data-editor-mode="delete">Delete</button>
+            </div>
+            <div class="tool-group">
+              <button type="button" id="btn-restore-preset" class="tool-btn" title="Restore selected preset layout">Reset Graph</button>
+              <button type="button" id="btn-clear" class="tool-btn" title="Clear all nodes and edges">Clear</button>
+            </div>
+          </div>
+
+          <p id="preset-desc" class="preset-desc"></p>
+
+          <div class="svg-stage">
+            <svg id="graph-svg" role="img" aria-label="Interactive weighted graph visualization"></svg>
+          </div>
+
+          <div class="canvas-footer">
+            <div class="legend">
+              <span class="legend-item"><i class="swatch swatch-start"></i> Start</span>
+              <span class="legend-item"><i class="swatch swatch-current"></i> Active / Inspecting</span>
+              <span class="legend-item"><i class="swatch swatch-frontier"></i> Frontier / Discovered</span>
+              <span class="legend-item"><i class="swatch swatch-accepted"></i> Accepted (Tree)</span>
+              <span class="legend-item"><i class="swatch swatch-rejected"></i> Rejected / Cycle</span>
+              <span id="legend-dist-item" class="legend-item is-hidden"><i class="swatch swatch-dist"></i> d: best cost</span>
+            </div>
+            <div id="editor-hint" class="editor-hint"></div>
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="panel playback-bar">
+          <div class="playback-buttons">
+            <button type="button" id="btn-reset" class="ctrl-btn" title="Reset to step 1 (R)">|◀</button>
+            <button type="button" id="btn-prev" class="ctrl-btn" title="Previous step (Left Arrow)">◀</button>
+            <button type="button" id="btn-play" class="ctrl-btn ctrl-primary" title="Play / Pause (Space)">▶ Play</button>
+            <button type="button" id="btn-next" class="ctrl-btn" title="Next step (Right Arrow)">▶</button>
+            <button type="button" id="btn-end" class="ctrl-btn" title="Jump to final step">▶|</button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <input type="range" id="step-scrubber" min="0" max="0" value="0" aria-label="Algorithm step timeline" />
+            <span id="step-readout" class="step-readout">1 / 1</span>
+          </div>
+
+          <label class="speed-wrap">
+            <span>Speed</span>
+            <select id="speed-select" aria-label="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Right: Live Educational Inspector -->
+      <aside class="inspector-column">
+        <div id="narration-box" class="panel narration-panel" aria-live="polite"></div>
+
+        <div class="panel inspector-panel">
+          <div class="inspector-tabs">
+            <button type="button" id="tab-execution" class="sub-tab is-active">Live State &amp; Pseudocode</button>
+            <button type="button" id="tab-guide" class="sub-tab">How It Works</button>
+          </div>
+
+          <div id="execution-pane" class="inspector-pane">
+            <div id="ds-box" class="ds-box"></div>
+            <div class="pseudo-wrap">
+              <div class="ds-label-row">
+                <span class="ds-label">Synchronized Pseudocode</span>
+              </div>
+              <div id="pseudo-box"></div>
+            </div>
+          </div>
+
+          <div id="guide-pane" class="inspector-pane is-hidden"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Side-by-Side Comparison View -->
+    <section id="compare-view" class="compare-view is-hidden"></section>
+  </main>
+
+  <!-- Inline Floating Edge Weight Popover -->
+  <div id="weight-popover" class="weight-popover is-hidden" role="dialog" aria-modal="false" aria-labelledby="weight-popover-title">
+    <div id="weight-popover-title" class="popover-title">Edge Weight</div>
+    <div class="popover-row">
+      <input type="number" id="weight-input" min="1" max="99" step="1" value="4" />
+      <button type="button" id="weight-apply" class="btn-primary-sm">Apply</button>
+      <button type="button" id="weight-cancel" class="btn-ghost-sm">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
